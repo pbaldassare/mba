@@ -51,6 +51,11 @@
   .choices label:has(:checked) { border-color: var(--accent); background: #e6f4f2; }
   .choices input { accent-color: var(--accent); margin: 0; }
   .hint { color: var(--muted); font-size: .9rem; margin: 0; }
+  .comune { position: relative; }
+  #citta-lista { position: absolute; left: 0; right: 0; top: 100%; z-index: 5; margin: 4px 0 0; padding: 4px; list-style: none; background: #fff; border: 1px solid #b9b2a4; border-radius: 8px; box-shadow: 0 8px 20px rgb(0 0 0 / .08); }
+  #citta-lista li { padding: 8px 12px; border-radius: 6px; cursor: pointer; }
+  #citta-lista li small { display: block; color: var(--muted); font-size: .85rem; }
+  #citta-lista li:hover, #citta-lista li[aria-selected=true] { background: #e6f4f2; }
 
   #esito:empty { display: none; }
   #esito { margin-top: 28px; display: grid; gap: 18px; }
@@ -141,7 +146,10 @@
       <fieldset id="persona">
         <div class="grid">
           <label class="field"><span>Età</span><input type="number" name="eta" min="0" max="120" step="1" inputmode="numeric" required></label>
-          <label class="field"><span>Provincia di residenza</span><input type="text" name="provincia" autocomplete="address-level1" required></label>
+          <div class="comune">
+            <label class="field"><span>Città di residenza</span><input type="text" name="citta" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="citta-lista" autocomplete="off" required></label>
+            <ul id="citta-lista" role="listbox" aria-label="Città suggerite" hidden></ul>
+          </div>
         </div>
         <fieldset>
           <legend>Settore lavorativo</legend>
@@ -211,7 +219,7 @@ form.addEventListener('submit', (ev) => {
     esito.append(el('p', { className: 'avviso', textContent:
       `Le coperture individuali di questa pagina sono riservate a chi ha tra ${ETA_MIN} e ${ETA_MAX} anni. Per questa persona contatta l'agenzia: valuteremo insieme un'altra soluzione.` }));
   } else {
-    const chi = r.tipo === 'persona' ? `${r.nome}, ${r.eta} anni, ${r.provincia}` : r.nome;
+    const chi = r.tipo === 'persona' ? `${r.nome}, ${r.eta} anni, ${r.citta}` : r.nome;
     esito.append(el('p', { textContent: `Prospetto per ${chi} · ${r.professione} · ${new Date().toLocaleDateString('it-IT')}` }));
     ris.proposte.forEach((p) => esito.append(proposta(p)));
     esito.append(el('div', { className: 'azioni' },
@@ -243,6 +251,61 @@ function proposta({ id, formule }) {
     el('div', { className: 'azioni' }, el('a', { className: 'btn ghost', href: pr.scheda, target: '_blank', rel: 'noopener', textContent: 'Apri la scheda tecnica (PDF)' })));
   return box;
 }
+
+// Città suggerite da Google Places (API nuova). Se Maps non carica, il campo resta testo libero.
+const citta = form.citta;
+const lista = document.getElementById('citta-lista');
+let voci = [], attiva = -1, timer, token;
+
+function chiudi() {
+  lista.hidden = true;
+  citta.setAttribute('aria-expanded', 'false');
+  citta.removeAttribute('aria-activedescendant');
+  attiva = -1;
+}
+function scegli(i) { citta.value = voci[i]; token = null; chiudi(); }
+function evidenzia(i) {
+  attiva = i;
+  [...lista.children].forEach((li, j) => li.setAttribute('aria-selected', String(j === i)));
+  citta.setAttribute('aria-activedescendant', 'citta-' + i);
+}
+
+citta.addEventListener('input', () => {
+  clearTimeout(timer);
+  const q = citta.value.trim();
+  const places = window.google?.maps?.places;
+  if (q.length < 2 || !places?.AutocompleteSuggestion) return chiudi();
+  timer = setTimeout(async () => {
+    token ??= new places.AutocompleteSessionToken(); // raggruppa le battute in una sola sessione di fatturazione
+    try {
+      const { suggestions } = await places.AutocompleteSuggestion.fetchAutocompleteSuggestions({
+        input: q, includedRegionCodes: ['it'], includedPrimaryTypes: ['locality'], language: 'it', sessionToken: token });
+      if (citta.value.trim() !== q) return; // risposta arrivata dopo altre battute
+      const pp = suggestions.slice(0, 5).map((s) => s.placePrediction);
+      const senzaItalia = (t) => (t ? t.toString().replace(/, Italia$/, '') : '');
+      voci = pp.map((p) => senzaItalia(p.text));
+      lista.replaceChildren(...pp.map((p, i) => el('li', { id: 'citta-' + i, role: 'option',
+        onmousedown: (e) => { e.preventDefault(); scegli(i); } }, // mousedown: arriva prima del blur che chiude la lista
+        p.mainText.toString(), el('small', { textContent: senzaItalia(p.secondaryText) }))));
+      lista.hidden = !pp.length;
+      citta.setAttribute('aria-expanded', String(pp.length > 0));
+      attiva = -1;
+    } catch (e) { console.warn('Google Maps:', e); chiudi(); }
+  }, 250);
+});
+
+citta.addEventListener('keydown', (e) => {
+  if (lista.hidden) return;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    const dopo = attiva + (e.key === 'ArrowDown' ? 1 : -1);
+    evidenzia(dopo < 0 ? voci.length - 1 : dopo % voci.length);
+  } else if (e.key === 'Enter' && attiva >= 0) { e.preventDefault(); scegli(attiva); }
+  else if (e.key === 'Escape') chiudi();
+});
+citta.addEventListener('blur', chiudi);
 </script>
+<!-- shortcut: chiave nel codice pubblico (per Maps nel browser è normale), va limitata ai domini del sito nella Google Cloud Console -->
+<script async src="https://maps.googleapis.com/maps/api/js?key=AIzaSyA76iVcQpSnl76_G6bJVnEeOUmWVd7278I&loading=async&libraries=places&language=it&region=IT"></script>
 </body>
 </html>
