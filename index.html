@@ -12,7 +12,9 @@
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
-  h1, h2, h3 { font-family: "Iowan Old Style", Palatino, Georgia, serif; line-height: 1.15; text-wrap: balance; margin: 0 0 .5em; }
+  h1, h2, h3, h4 { font-family: "Iowan Old Style", Palatino, Georgia, serif; line-height: 1.15; text-wrap: balance; margin: 0 0 .5em; }
+  h4 { font-size: 1.25rem; }
+  #esito .linea { margin: 14px 0 -4px; }
   h1 { font-size: clamp(2.1rem, 6vw, 3.5rem); }
   h2 { font-size: clamp(1.5rem, 4vw, 2.1rem); }
   h3 { font-size: 1.25rem; }
@@ -114,10 +116,11 @@
     <h2>Le coperture proposte</h2>
     <p>Sono le più semplici e le più sottoscritte, una per ciascun tipo di cliente.</p>
     <ul class="cards">
-      <li><strong>Privati</strong><span>Salus Care B: dipendenti privati, imprenditori e liberi professionisti, per sé o per il nucleo familiare.</span></li>
-      <li><strong>Dipendenti pubblici</strong><span>Opera Premium: il sussidio dedicato a chi lavora nel settore pubblico.</span></li>
-      <li><strong>Aziende</strong><span>Imprendo Base e Imprendo Plus: adesione collettiva per i dipendenti.</span></li>
+      <li><strong>Privati</strong><span>Salus Care A, B, C e D fino a 65 anni; Golden Age A, B e C dai 66 anni compiuti. Per sé o per il nucleo familiare.</span></li>
+      <li><strong>Dipendenti pubblici</strong><span>Opera Smart, Plus, Premium e Top fino a 67 anni; Opera Senior Plus e Senior Premium oltre.</span></li>
+      <li><strong>Aziende</strong><span>Imprendo Base, Media, Plus, Top ed Extra: adesione collettiva per i dipendenti.</span></li>
       <li><strong>Cooperative</strong><span>Cooperando 120: adesione collettiva per i soci lavoratori.</span></li>
+      <li><strong>Non autosufficienza</strong><span>Auxilium Base, Plus e Platinum: long term care da affiancare, con adesione fino a 70 anni.</span></li>
     </ul>
     <p class="hint">Per aziende e cooperative il collaboratore segnala il contatto: caratteristiche e aspetti fiscali vengono poi approfonditi dall'agenzia con la direzione amministrativa.</p>
   </div>
@@ -217,11 +220,14 @@ form.addEventListener('submit', (ev) => {
 
   if (ris.esito === 'fuori_eta') {
     esito.append(el('p', { className: 'avviso', textContent:
-      `Le coperture individuali di questa pagina sono riservate a chi ha tra ${ETA_MIN} e ${ETA_MAX} anni. Per questa persona contatta l'agenzia: valuteremo insieme un'altra soluzione.` }));
+      `Le coperture individuali di questa pagina sono riservate a chi ha almeno ${ETA_MIN} anni. Per questa persona contatta l'agenzia: valuteremo insieme un'altra soluzione.` }));
   } else {
     const chi = r.tipo === 'persona' ? `${r.nome}, ${r.eta} anni, ${r.citta}` : r.nome;
     esito.append(el('p', { textContent: `Prospetto per ${chi} · ${r.professione} · ${new Date().toLocaleDateString('it-IT')}` }));
-    ris.proposte.forEach((p) => esito.append(proposta(p)));
+    ris.gruppi.forEach((g) => {
+      esito.append(el('h3', { className: 'linea', textContent: g.titolo }));
+      g.proposte.forEach((p) => esito.append(proposta(p)));
+    });
     esito.append(el('div', { className: 'azioni' },
       el('button', { className: 'btn', type: 'button', textContent: 'Stampa o salva in PDF', onclick: () => print() })));
   }
@@ -234,7 +240,7 @@ function proposta({ id, formule }) {
   const voci = Object.entries(formule);
   const box = el('article', { className: 'proposta' },
     el('p', { className: 'ente', textContent: pr.ente }),
-    el('h3', { textContent: pr.nome }));
+    el('h4', { textContent: pr.nome }));
 
   if (voci.length === 1) {
     const [formula, importo] = voci[0];
