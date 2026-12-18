@@ -1,6 +1,6 @@
 // node quote.test.js
 const assert = require('node:assert/strict');
-const { preventivo, PRODOTTI } = require('./quote.js');
+const { preventivo, PRODOTTI, rata, testoPagamento } = require('./quote.js');
 
 const persona = (extra) => preventivo({ tipo: 'persona', eta: 40, settore: 'privato', mansione: 'dipendente', famiglia: 'single', ...extra });
 const ids = (g) => g.proposte.map((p) => p.id);
@@ -58,5 +58,17 @@ assert.deepEqual(preventivo({ tipo: 'cooperativa' }).gruppi[0].proposte, [{ id: 
 for (const [id, p] of Object.entries(PRODOTTI)) {
   for (const k of ['nome', 'ente', 'scheda', 'formule', 'nota', 'punti']) assert.ok(p[k], `${id}.${k}`);
 }
+
+// Modalità di pagamento
+assert.equal(rata(1116, 'annuale'), 1116);
+assert.equal(rata(1116, 'semestrale'), 558);
+assert.equal(rata(1956, 'trimestrale'), 489);
+assert.equal(rata(1116, 'mensile'), 93);
+assert.equal(rata(994, 'mensile'), 82.83);
+assert.equal(testoPagamento(1116, 'annuale'), "in un'unica soluzione annuale");
+assert.equal(testoPagamento(1956, 'trimestrale'), '4 rate trimestrali da 489 €');
+assert.equal(testoPagamento(1116, 'mensile'), '12 mensilità da 93 €: primo pagamento con bonifico di 279 € (prime 3 mensilità), poi addebito SEPA di 93 € al mese dal 4° mese');
+assert.match(testoPagamento(994, 'mensile'), /da 82,83 €: .* bonifico di 248,49 €/);
+assert.match(testoPagamento(2845, 'semestrale'), /da 1\.422,50 €/);
 
 console.log('ok');

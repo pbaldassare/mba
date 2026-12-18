@@ -402,4 +402,23 @@ function gruppo(titolo, ids, nucleo) {
 
 function ok(gruppi) { return { esito: 'ok', gruppi }; }
 
-if (typeof module !== 'undefined') module.exports = { preventivo, PRODOTTI, ETA_MIN };
+// Modalità di pagamento: numero di rate l'anno.
+const PAGAMENTI = { annuale: 1, semestrale: 2, trimestrale: 4, mensile: 12 };
+
+// Senza useGrouping 'always' l'italiano scrive 1116; i centesimi solo quando servono.
+const euro = (n) => n.toLocaleString('it-IT', { useGrouping: 'always', minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 }) + ' €';
+
+// shortcut: rate in parti uguali arrotondate al centesimo, senza maggiorazioni di frazionamento; aggiornare se MBA ne prevede
+function rata(annuo, modalita) { return Math.round((annuo * 100) / PAGAMENTI[modalita]) / 100; }
+
+function testoPagamento(annuo, modalita) {
+  const r = euro(rata(annuo, modalita));
+  if (modalita === 'semestrale') return `2 rate semestrali da ${r}`;
+  if (modalita === 'trimestrale') return `4 rate trimestrali da ${r}`;
+  if (modalita === 'mensile') {
+    return `12 mensilità da ${r}: primo pagamento con bonifico di ${euro(rata(annuo, modalita) * 3)} (prime 3 mensilità), poi addebito SEPA di ${r} al mese dal 4° mese`;
+  }
+  return 'in un\'unica soluzione annuale';
+}
+
+if (typeof module !== 'undefined') module.exports = { preventivo, PRODOTTI, ETA_MIN, rata, testoPagamento };

@@ -53,6 +53,7 @@
   .choices label:has(:checked) { border-color: var(--accent); background: #e6f4f2; }
   .choices input { accent-color: var(--accent); margin: 0; }
   .hint { color: var(--muted); font-size: .9rem; margin: 0; }
+  .rata { font-weight: 600; margin: .4em 0 0; }
   .comune { position: relative; }
   #citta-lista { position: absolute; left: 0; right: 0; top: 100%; z-index: 5; margin: 4px 0 0; padding: 4px; list-style: none; background: #fff; border: 1px solid #b9b2a4; border-radius: 8px; box-shadow: 0 8px 20px rgb(0 0 0 / .08); }
   #citta-lista li { padding: 8px 12px; border-radius: 6px; cursor: pointer; }
@@ -178,6 +179,17 @@
         </fieldset>
       </fieldset>
 
+      <fieldset>
+        <legend>Modalità di pagamento</legend>
+        <div class="choices">
+          <label><input type="radio" name="pagamento" value="annuale" checked> Annuale</label>
+          <label><input type="radio" name="pagamento" value="semestrale"> Semestrale</label>
+          <label><input type="radio" name="pagamento" value="trimestrale"> Trimestrale</label>
+          <label><input type="radio" name="pagamento" value="mensile"> Mensile con addebito SEPA</label>
+        </div>
+        <p class="hint">Mensile: il primo pagamento si fa con bonifico e comprende le prime 3 mensilità, così l'addebito SEPA parte allineato dal 4° mese.</p>
+      </fieldset>
+
       <div><button class="btn" type="submit">Mostra la copertura indicata</button></div>
     </form>
 
@@ -195,7 +207,6 @@
 const form = document.getElementById('form');
 const persona = document.getElementById('persona');
 const esito = document.getElementById('esito');
-const euro = (n) => n.toLocaleString('it-IT', { useGrouping: 'always' }) + ' €'; // senza 'always' l'italiano scrive 1116
 
 // Crea un elemento; il testo passa sempre da textContent (i dati digitati non diventano HTML).
 function el(tag, attrs = {}, ...figli) {
@@ -226,7 +237,7 @@ form.addEventListener('submit', (ev) => {
     esito.append(el('p', { textContent: `Prospetto per ${chi} · ${r.professione} · ${new Date().toLocaleDateString('it-IT')}` }));
     ris.gruppi.forEach((g) => {
       esito.append(el('h3', { className: 'linea', textContent: g.titolo }));
-      g.proposte.forEach((p) => esito.append(proposta(p)));
+      g.proposte.forEach((p) => esito.append(proposta(p, r.pagamento)));
     });
     esito.append(el('div', { className: 'azioni' },
       el('button', { className: 'btn', type: 'button', textContent: 'Stampa o salva in PDF', onclick: () => print() })));
@@ -235,7 +246,7 @@ form.addEventListener('submit', (ev) => {
   esito.scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 
-function proposta({ id, formule }) {
+function proposta({ id, formule }, pagamento) {
   const pr = PRODOTTI[id];
   const voci = Object.entries(formule);
   const box = el('article', { className: 'proposta' },
@@ -244,11 +255,12 @@ function proposta({ id, formule }) {
 
   if (voci.length === 1) {
     const [formula, importo] = voci[0];
-    box.append(el('p', { className: 'cifra' }, euro(importo), ' ', el('small', { textContent: `l'anno · formula ${formula}` })));
+    box.append(el('p', { className: 'cifra' }, euro(importo), ' ', el('small', { textContent: `l'anno · formula ${formula}` })),
+      el('p', { className: 'rata', textContent: `Pagamento ${pagamento}: ${testoPagamento(importo, pagamento)}` }));
   } else {
     const righe = voci.map(([formula, importo]) =>
-      el('tr', {}, el('th', { scope: 'row', textContent: formula[0].toUpperCase() + formula.slice(1) }), el('td', { textContent: euro(importo) + " l'anno" })));
-    box.append(el('table', {}, el('tbody', {}, ...righe)));
+      el('tr', {}, el('th', { scope: 'row', textContent: formula[0].toUpperCase() + formula.slice(1) }), el('td', { textContent: euro(importo) + " l'anno" }), el('td', { textContent: testoPagamento(importo, pagamento) })));
+    box.append(el('p', { className: 'rata', textContent: `Pagamento ${pagamento}` }), el('table', {}, el('tbody', {}, ...righe)));
   }
 
   box.append(
