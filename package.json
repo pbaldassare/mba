@@ -2,7 +2,7 @@
   "name": "mba",
   "private": true,
   "scripts": {
-    "test": "node quote.test.js",
-    "build": "node quote.test.js && rm -rf dist && mkdir dist && cp -R index.html quote.js schede dist/"
+    "test": "node quote.test.js && node api.test.mjs",
+    "build": "npm test && node build.js"
   }
 }

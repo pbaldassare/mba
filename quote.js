@@ -421,4 +421,41 @@ function testoPagamento(annuo, modalita) {
   return 'in un\'unica soluzione annuale';
 }
 
-if (typeof module !== 'undefined') module.exports = { preventivo, PRODOTTI, ETA_MIN, rata, testoPagamento };
+const destinatario = 'assicurazionipititto@gmail.com';
+const emailValida = v => /^[\w.+%-]+@[\w.-]+\.[a-z]{2,}$/i.test(v) && !v.includes('..');
+function cellulareValido(numero) {
+  const n = numero.replace(/[ .()-]/g, '').replace(/^00/, '+');
+  return /^(?:\+39)?3\d{8,9}$/.test(n) || /^\+(?!39)[1-9]\d{7,14}$/.test(n);
+}
+
+// Ricostruisce anche sul server la proposta, senza fidarsi degli importi del browser.
+function richiesta(r) {
+  if (!r || r.privacy !== 'on' || r.website ||
+      !['persona', 'azienda', 'cooperativa'].includes(r.tipo) ||
+      typeof r.pagamento !== 'string' || !Object.hasOwn(PAGAMENTI, r.pagamento)) return null;
+  const campi = { nome: 'Nome e cognome', email: 'Email', cellulare: 'Cellulare',
+    professione: 'Professione', tipo: 'Copertura per' };
+  if (r.tipo === 'persona') {
+    if (!['pubblico','privato'].includes(r.settore) ||
+        !['dipendente','imprenditore','professionista'].includes(r.mansione) ||
+        !['single','nucleo'].includes(r.famiglia) || !/^\d{2,3}$/.test(r.eta) || +r.eta > 120) return null;
+    Object.assign(campi, { eta: 'Età', citta: 'Residenza', settore: 'Settore', mansione: 'Mansione', famiglia: 'Famiglia' });
+  }
+  if (Object.keys(campi).some(k => typeof r[k] !== 'string' || !r[k].trim() ||
+      r[k].length > (k === 'email' ? 254 : 100) || /[\x00-\x1f\x7f]/.test(r[k]))) return null;
+  if (!emailValida(r.email) || !cellulareValido(r.cellulare)) return null;
+  const p = preventivo(r).gruppi?.flatMap(g => g.proposte).find(p => p.id === r.prodotto);
+  if (!p) return null;
+  const prodotto = PRODOTTI[p.id];
+  const subject = 'Richiesta MBA | ' + prodotto.nome + ' | ' + r.nome.trim();
+  const text = [
+    'Vorrei essere ricontattato per ' + prodotto.ente + ' · ' + prodotto.nome + '.', '',
+    ...Object.entries(campi).map(([k, label]) => label + ': ' + r[k].trim()), '',
+    'Pagamento: ' + r.pagamento,
+    ...Object.entries(p.formule).map(([k,v]) => k + ': ' + euro(v) + ' annui · ' + testoPagamento(v, r.pagamento)),
+    prodotto.nota, '', 'Preventivatore MBA · Assicurazioni Pititto', 'Presa visione dell’informativa privacy.'
+  ].join('\n');
+  return { subject, text };
+}
+
+if (typeof module !== 'undefined') module.exports = { preventivo, PRODOTTI, ETA_MIN, rata, testoPagamento, richiesta, destinatario };

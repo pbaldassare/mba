@@ -8,7 +8,7 @@
 <style>
   :root {
     --ink: #14213d; --muted: #55607a; --bg: #faf8f4; --card: #fff;
-    --line: #e2ddd3; --accent: #0f766e; --accent-ink: #0b5a54; --warn: #9a3412;
+    --line: #e2ddd3; --accent: #761522; --accent-ink: #57101b; --warn: #9a3412;
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
@@ -47,10 +47,10 @@
   fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 20px; min-width: 0; }
   legend, label.field > span { font-weight: 600; display: block; margin-bottom: 6px; padding: 0; }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; }
-  input[type=text], input[type=number] { width: 100%; font: inherit; padding: 11px 12px; border: 1px solid #b9b2a4; border-radius: 8px; background: #fff; color: inherit; }
+  input[type=email], input[type=tel], input[type=text], input[type=number] { width: 100%; font: inherit; padding: 11px 12px; border: 1px solid #b9b2a4; border-radius: 8px; background: #fff; color: inherit; }
   .choices { display: flex; flex-wrap: wrap; gap: 8px; }
   .choices label { border: 1px solid #b9b2a4; border-radius: 8px; padding: 9px 14px; cursor: pointer; display: flex; gap: 8px; align-items: center; }
-  .choices label:has(:checked) { border-color: var(--accent); background: #e6f4f2; }
+  .choices label:has(:checked) { border-color: var(--accent); background: #fff1f2; }
   .choices input { accent-color: var(--accent); margin: 0; }
   .hint { color: var(--muted); font-size: .9rem; margin: 0; }
   .rata { font-weight: 600; margin: .4em 0 0; }
@@ -58,7 +58,7 @@
   #citta-lista { position: absolute; left: 0; right: 0; top: 100%; z-index: 5; margin: 4px 0 0; padding: 4px; list-style: none; background: #fff; border: 1px solid #b9b2a4; border-radius: 8px; box-shadow: 0 8px 20px rgb(0 0 0 / .08); }
   #citta-lista li { padding: 8px 12px; border-radius: 6px; cursor: pointer; }
   #citta-lista li small { display: block; color: var(--muted); font-size: .85rem; }
-  #citta-lista li:hover, #citta-lista li[aria-selected=true] { background: #e6f4f2; }
+  #citta-lista li:hover, #citta-lista li[aria-selected=true] { background: #fff1f2; }
 
   #esito:empty { display: none; }
   #esito { margin-top: 28px; display: grid; gap: 18px; }
@@ -71,7 +71,42 @@
   .azioni { display: flex; flex-wrap: wrap; gap: 10px; }
   footer { padding: 32px 0 48px; border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; }
 
+  [hidden] { display:none !important }
+  #questionario .wrap { max-width:1420px }
+  #questionario .wrap > :not(#esito) { max-width:880px; margin-inline:auto }
+  #esito { grid-template-columns:minmax(0,1fr); scroll-margin-top:24px; overflow-wrap:anywhere }
+  .confronto { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(min(84%, 265px),1fr);
+    gap:14px; overflow-x:auto; scroll-snap-type:x proximity; padding:4px 4px 14px }
+  .confronto:has(> :only-child) { max-width:540px }
+  .proposta { scroll-snap-align:start; display:flex; flex-direction:column; min-width:0;
+    border:1px solid var(--line); border-top:4px solid var(--accent); padding:18px; font-size:.95rem }
+  .proposta h4 { font-size:1.55rem; margin-bottom:12px }
+  .proposta .azioni { margin-top:auto; display:grid; text-align:center }
+  .proposta .btn { padding:12px 6px; font-size:.95rem }
+  .proposta .cifra { font-size:2rem; color:var(--accent) }
+  .cifra small { display:block; margin-top:5px }
+  .proposta .hint { margin-top:12px }
+  .proposta li + li { margin-top:6px }
+  .proposta tr, .proposta td, .proposta th { display:block; width:auto; padding:2px 6px; border:0 }
+  .proposta tr { padding:10px 0; border-top:1px solid var(--line) }
+  .proposta td:last-child { color:var(--muted); font-size:.9rem }
+  dialog { color:inherit; border:none; border-radius:16px; width:min(94%,510px); padding:24px }
+  dialog::backdrop { background:#14213d88 }
+  dialog textarea { width:100%; min-height:150px; font:inherit; font-size:.9rem; margin-bottom:12px }
+  .btn:disabled { opacity:.6; cursor:wait }
+  .grid, .field, form { min-width:0 }
+  @media(max-width:600px) {
+    .wrap { padding:0 14px }
+    form { padding:16px; grid-template-columns:minmax(0,1fr) }
+    .grid { grid-template-columns:minmax(0,1fr) }
+    section { padding:34px 0 }
+    .choices label { flex:1 1 auto }
+    dialog { padding:16px }
+  }
   @media print {
+    #esito, .confronto { display:block; overflow:visible }
+    .proposta { break-inside:avoid; margin-bottom:15px }
+    .scorri, dialog { display:none !important }
     header.top, section:not(#questionario), form, .azioni, #questionario > .wrap > :not(#esito) { display: none !important; }
     section { padding: 0; border: 0 !important; }
     body { background: #fff; }
@@ -80,13 +115,13 @@
 </head>
 <body>
 
-<header class="top"><div class="wrap"><strong>Assicurazioni Pititto</strong> · Coperture mutualistiche MBA · pagina riservata ai collaboratori</div></header>
+<header class="top"><div class="wrap"><a href="https://assicurazionipititto.it/"><strong>Assicurazioni Pititto</strong></a> · Coperture mutualistiche MBA</div></header>
 
 <main>
 <section>
   <div class="wrap">
     <h1>La sanità integrativa in forma mutualistica</h1>
-    <p class="lead">Una mutua non vende polizze: è un'organizzazione senza scopo di lucro in cui i soci versano un contributo e ricevono, quando serve, un sussidio per le spese sanitarie. Qui trovi cosa la distingue da un'assicurazione e quale copertura proporre a ciascun cliente.</p>
+    <p class="lead">Una mutua non vende polizze: è un'organizzazione senza scopo di lucro in cui i soci versano un contributo e ricevono, quando serve, un sussidio per le spese sanitarie. Confronta le coperture per te, per la tua famiglia o per la tua azienda.</p>
     <a class="btn" href="#questionario">Trova la copertura indicata</a>
   </div>
 </section>
@@ -94,7 +129,7 @@
 <section>
   <div class="wrap">
     <h2>Mutua e assicurazione: le differenze</h2>
-    <p>Sono due settori diversi, con regole e parole diverse. Usare i termini giusti con il cliente evita equivoci.</p>
+    <p>Sono due settori diversi, con regole e parole diverse.</p>
     <div class="scroll">
     <table>
       <thead><tr><th scope="col"></th><th scope="col">Mutua</th><th scope="col">Assicurazione</th></tr></thead>
@@ -115,7 +150,7 @@
 <section>
   <div class="wrap">
     <h2>Le coperture proposte</h2>
-    <p>Sono le più semplici e le più sottoscritte, una per ciascun tipo di cliente.</p>
+    <p>Scopri le linee disponibili per ogni esigenza.</p>
     <ul class="cards">
       <li><strong>Privati</strong><span>Salus Care A, B, C e D fino a 65 anni; Golden Age A, B e C dai 66 anni compiuti. Per sé o per il nucleo familiare.</span></li>
       <li><strong>Dipendenti pubblici</strong><span>Opera Smart, Plus, Premium e Top fino a 67 anni; Opera Senior Plus e Senior Premium oltre.</span></li>
@@ -123,16 +158,16 @@
       <li><strong>Cooperative</strong><span>Cooperando 120: adesione collettiva per i soci lavoratori.</span></li>
       <li><strong>Non autosufficienza</strong><span>Auxilium Base, Plus e Platinum: long term care da affiancare, con adesione fino a 70 anni.</span></li>
     </ul>
-    <p class="hint">Per aziende e cooperative il collaboratore segnala il contatto: caratteristiche e aspetti fiscali vengono poi approfonditi dall'agenzia con la direzione amministrativa.</p>
+    <p class="hint">Per aziende e cooperative puoi chiedere un approfondimento con la direzione amministrativa.</p>
   </div>
 </section>
 
 <section id="questionario">
   <div class="wrap">
     <h2>Trova la copertura indicata</h2>
-    <p>Poche domande, nessun dato sanitario. Alla fine compare il sussidio consigliato con il contributo annuo.</p>
+    <p>Compila i campi obbligatori per confrontare i contributi. I tuoi recapiti saranno inviati all’agenzia solo se richiedi un contatto. Non inserire dati sanitari.</p>
 
-    <form id="form">
+    <form id="form" method="post">
       <fieldset>
         <legend>Per chi è la copertura?</legend>
         <div class="choices">
@@ -143,15 +178,20 @@
       </fieldset>
 
       <div class="grid">
-        <label class="field"><span>Nome e cognome</span><input type="text" name="nome" autocomplete="name" required></label>
-        <label class="field"><span>Professione</span><input type="text" name="professione" autocomplete="organization-title" required></label>
+        <label class="field"><span>Nome e cognome</span><input type="text" maxlength="100" name="nome" autocomplete="name" required></label>
+        <label class="field"><span>Professione</span><input type="text" maxlength="100" name="professione" autocomplete="organization-title" required></label>
       </div>
 
+      <div class="grid">
+        <label class="field"><span>Email</span><input type="email" name="email" autocomplete="email" maxlength="254" required></label>
+        <label class="field"><span>Cellulare</span><input type="tel" name="cellulare" autocomplete="tel" maxlength="25" placeholder="Es. +39 333 1234567" required></label>
+      </div>
+      <input hidden name="website" autocomplete="off">
       <fieldset id="persona">
         <div class="grid">
           <label class="field"><span>Età</span><input type="number" name="eta" min="0" max="120" step="1" inputmode="numeric" required></label>
           <div class="comune">
-            <label class="field"><span>Città di residenza</span><input type="text" name="citta" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="citta-lista" autocomplete="off" required></label>
+            <label class="field"><span>Città di residenza</span><input type="text" maxlength="100" name="citta" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="citta-lista" autocomplete="off" required></label>
             <ul id="citta-lista" role="listbox" aria-label="Città suggerite" hidden></ul>
           </div>
         </div>
@@ -190,16 +230,28 @@
         <p class="hint">Con il pagamento mensile, il primo bonifico copre le prime 3 mensilità per consentire l’allineamento del RID. L’addebito mensile SEPA parte dal 4° mese.</p>
       </fieldset>
 
-      <div><button class="btn" type="submit">Mostra la copertura indicata</button></div>
+      <label><input type="checkbox" name="privacy" required> Ho letto l’<a href="https://www.iubenda.com/privacy-policy/86905963" target="_blank" rel="noopener">informativa privacy</a> di Assicurazioni Pititto.</label>
+      <div><button class="btn" type="submit">Confronta le coperture</button></div>
     </form>
 
     <div id="esito" tabindex="-1" aria-live="polite"></div>
   </div>
 </section>
 </main>
+<dialog id="contatto" aria-labelledby="titolo">
+  <h2 id="titolo"></h2>
+  <p id="stato" role="status"></p>
+  <div id="verifica"></div>
+  <div id="bozza" hidden>
+    <p>Destinatario <strong>assicurazionipititto@gmail.com</strong></p>
+    <textarea readonly aria-label="Testo da copiare"></textarea>
+    <p><a class="btn" id="posta">Apri l’app email</a></p>
+  </div>
+  <button type="button" class="btn ghost" onclick="this.closest('dialog').close()">Chiudi</button>
+</dialog>
 
 <footer><div class="wrap">
-  <p>Prospetto indicativo a uso dei collaboratori: non costituisce proposta di adesione. Prestazioni, limiti, carenze e contributi sono quelli delle schede tecniche e dei regolamenti di Mutua MBA e Cassa Mutua MBA in vigore al momento dell'adesione.</p>
+  <p>Il prospetto è indicativo e non costituisce proposta di adesione. Prestazioni, limiti, carenze e contributi sono quelli delle schede tecniche e dei regolamenti di Mutua MBA e Cassa Mutua MBA in vigore al momento dell'adesione.</p>
 </div></footer>
 
 <script src="quote.js"></script>
@@ -215,6 +267,16 @@ function el(tag, attrs = {}, ...figli) {
   return e;
 }
 
+form.addEventListener('input', () => esito.replaceChildren());
+for (const input of form.querySelectorAll('input[type=text], input[type=email], input[type=tel]')) {
+  input.addEventListener('input', () => {
+    const v = input.value;
+    let errore = v && !v.trim() ? 'Completa il campo.' : '';
+    if (v && input.type === 'tel' && !cellulareValido(v)) errore = 'Inserisci un cellulare italiano o un numero con prefisso internazionale.';
+    if (v && input.type === 'email' && !emailValida(v)) errore = 'Controlla l’indirizzo email.';
+    input.setCustomValidity(errore);
+  });
+}
 form.addEventListener('change', (ev) => {
   if (ev.target.name !== 'tipo') return;
   const isPersona = ev.target.value === 'persona';
@@ -237,7 +299,10 @@ form.addEventListener('submit', (ev) => {
     esito.append(el('p', { textContent: `Prospetto per ${chi} · ${r.professione} · ${new Date().toLocaleDateString('it-IT')}` }));
     ris.gruppi.forEach((g) => {
       esito.append(el('h3', { className: 'linea', textContent: g.titolo }));
-      g.proposte.forEach((p) => esito.append(proposta(p, r.pagamento)));
+      const fila = el('div', { className:'confronto', tabIndex:0, role:'region', ariaLabel:g.titolo });
+      g.proposte.forEach(p => fila.append(proposta(p, r)));
+      esito.append(fila);
+      if (fila.scrollWidth > fila.clientWidth) fila.before(el('p', {className:'hint scorri', textContent:'Scorri in orizzontale per confrontare le soluzioni →'}));
     });
     esito.append(el('div', { className: 'azioni' },
       el('button', { className: 'btn', type: 'button', textContent: 'Stampa o salva in PDF', onclick: () => print() })));
@@ -246,7 +311,8 @@ form.addEventListener('submit', (ev) => {
   esito.scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 
-function proposta({ id, formule }, pagamento) {
+function proposta({ id, formule }, dati) {
+  const pagamento = dati.pagamento;
   const pr = PRODOTTI[id];
   const voci = Object.entries(formule);
   const box = el('article', { className: 'proposta' },
@@ -266,8 +332,75 @@ function proposta({ id, formule }, pagamento) {
   box.append(
     el('p', { className: 'hint', textContent: pr.nota }),
     el('ul', {}, ...pr.punti.map((t) => el('li', { textContent: t }))),
-    el('div', { className: 'azioni' }, el('a', { className: 'btn ghost', href: pr.scheda, target: '_blank', rel: 'noopener', textContent: 'Apri la scheda tecnica (PDF)' })));
+    el('div', { className: 'azioni' }, el('a', { className: 'btn ghost', href: pr.scheda, target: '_blank', rel: 'noopener', textContent: 'Apri la scheda tecnica' }),
+      el('button', { type:'button', className:'btn', textContent:'INVIA RICHIESTA',
+        ariaLabel:'Invia richiesta per ' + pr.nome, onclick: () => invia({...dati, prodotto:id}) })));
   return box;
+}
+
+const dialogo = document.getElementById('contatto');
+const stato = document.getElementById('stato');
+const bozza = document.getElementById('bozza');
+const verifica = document.getElementById('verifica');
+let sessione = 0, widget;
+dialogo.onclose = () => {
+  sessione++;
+  if (widget != null) window.turnstile.remove(widget);
+  widget = null;
+  verifica.replaceChildren();
+  bozza.querySelector('textarea').value = '';
+  document.getElementById('posta').removeAttribute('href');
+};
+
+async function invia(dati) {
+  const corrente = ++sessione;
+  const mail = richiesta(dati);
+  document.getElementById('titolo').textContent = PRODOTTI[dati.prodotto].nome;
+  bozza.hidden = true;
+  stato.textContent = 'Preparazione della richiesta…';
+  dialogo.showModal();
+  if (!mail) {
+    stato.textContent = 'Controlla i dati del questionario e riprova.';
+    return;
+  }
+  function manuale(messaggio = 'Invio automatico non disponibile.') {
+    if (corrente !== sessione) return;
+    verifica.replaceChildren();
+    stato.textContent = messaggio + ' Per inviare la richiesta, apri la bozza e premi Invia nella tua app email, oppure copia il testo.';
+    bozza.querySelector('textarea').value = mail.text;
+    document.getElementById('posta').href = 'mailto:' + destinatario + '?subject=' + encodeURIComponent(mail.subject) + '&body=' + encodeURIComponent(mail.text);
+    bozza.hidden = false;
+  }
+  async function spedisci(token) {
+    if (corrente !== sessione || !bozza.hidden) return;
+    stato.textContent = 'Invio in corso…';
+    try {
+      const res = await fetch('/api/richiesta', { method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({...dati, token}), signal:AbortSignal.timeout(22000) });
+      if (!res.ok || !(await res.json()).ok) throw Error();
+      if (corrente !== sessione) return;
+      verifica.replaceChildren();
+      stato.textContent = 'Richiesta inviata ad Assicurazioni Pititto. Grazie, ti ricontatteremo ai recapiti indicati.';
+    } catch { manuale('Invio non confermato.'); }
+  }
+  try {
+    const res = await fetch('/api/richiesta', {signal:AbortSignal.timeout(5000)});
+    const {sitekey} = await res.json();
+    if (corrente !== sessione) return;
+    if (!sitekey) return manuale();
+    stato.textContent = 'Completa la verifica per inviare la richiesta all’agenzia.';
+    if (!window.turnstile) {
+      await new Promise((resolve,reject) => {
+        const script = el('script', { src:'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit',
+          onload:resolve, onerror:reject });
+        document.head.append(script);
+        setTimeout(reject, 10000);
+      });
+    }
+    if (corrente !== sessione) return;
+    widget = window.turnstile.render(verifica, {sitekey, action:'richiesta', size:'flexible',
+      callback:spedisci, 'error-callback':() => manuale(), 'timeout-callback':() => manuale()});
+  } catch { manuale(); }
 }
 
 // Città suggerite da Google Places (API nuova). Se Maps non carica, il campo resta testo libero.
@@ -281,7 +414,7 @@ function chiudi() {
   citta.removeAttribute('aria-activedescendant');
   attiva = -1;
 }
-function scegli(i) { citta.value = voci[i]; token = null; chiudi(); }
+function scegli(i) { citta.value = voci[i]; citta.setCustomValidity(""); esito.replaceChildren(); token = null; chiudi(); }
 function evidenzia(i) {
   attiva = i;
   [...lista.children].forEach((li, j) => li.setAttribute('aria-selected', String(j === i)));
